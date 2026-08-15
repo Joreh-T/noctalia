@@ -45,7 +45,7 @@ run m=mode: (build m)
     ./build-{{m}}/noctalia
 
 # Build and run the unit tests, enabling their targets when auto mode omits them.
-test m=mode *args: (_ensure-configured m)
+test m *args: (_ensure-configured m)
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ "{{m}}" == "release" || "{{m}}" == "asan" ]]; then
