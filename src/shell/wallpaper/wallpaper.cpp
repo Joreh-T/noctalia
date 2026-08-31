@@ -1211,7 +1211,18 @@ Wallpaper::SwitchOutcome Wallpaper::switchWallpaperTo(PickWallpaper action, std:
       const std::string currentDefault = m_config->getDefaultWallpaperPath();
       const std::string picked = pick(std::move(candidates), currentDefault, kGlobalShuffleScope, dir);
       if (!picked.empty() && picked != currentDefault) {
-        m_config->setWallpaperPath(std::nullopt, picked, instanceConnectors(m_instances));
+        // Ubuntu-24.04 local patch: also refresh remembered-but-currently-
+        // disconnected monitors. Upstream passes only currently-connected
+        // instance connectors, leaving per-monitor records of unplugged
+        // monitors stale, so a global rotation while a monitor is unplugged
+        // freezes its record at an old wallpaper and the next hotplug shows
+        // a different image than the monitors that kept rotating.
+        std::vector<std::string> connectors = instanceConnectors(m_instances);
+        for (const auto& [connector, record] : m_config->monitorWallpaperPaths()) {
+          (void)record;
+          connectors.push_back(connector);
+        }
+        m_config->setWallpaperPath(std::nullopt, picked, connectors);
         kLog.info("ipc set all outputs → {}", picked);
         anyChanged = true;
       }
