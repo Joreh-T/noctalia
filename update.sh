@@ -10,6 +10,11 @@
 # as backup.
 #
 # After it finishes, restart noctalia (or re-login) to run the new build.
+#
+# Usage: ./update.sh [target-ref]
+#   target-ref defaults to upstream/main. Pass a tag (e.g. v5.8.0) to pin the
+#   rebase to a release instead of tracking main (e.g. when main carries
+#   -Werror or other churn not yet fit for the 24.04 port).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,14 +33,16 @@ if ! PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" pkg-config --cflags sdbus-c++ | grep 
     exit 1
 fi
 
-echo "==> Fetching upstream..."
-git fetch upstream
+TARGET_REF="${1:-upstream/main}"
 
-if [ "$(git rev-parse upstream/main)" != "$(git merge-base HEAD upstream/main 2>/dev/null || echo none)" ]; then
-    echo "==> Rebasing ubuntu-24.04 patches onto upstream/main..."
-    git rebase upstream/main
+echo "==> Fetching upstream..."
+git fetch upstream --tags
+
+if [ "$(git rev-parse "$TARGET_REF")" != "$(git merge-base HEAD "$TARGET_REF" 2>/dev/null || echo none)" ]; then
+    echo "==> Rebasing ubuntu-24.04 patches onto $TARGET_REF..."
+    git rebase "$TARGET_REF"
 else
-    echo "==> Already up to date with upstream/main."
+    echo "==> Already up to date with $TARGET_REF."
 fi
 
 echo "==> Configuring (fresh build dir)..."
